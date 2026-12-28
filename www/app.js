@@ -94,13 +94,13 @@ const style = () => `https://tiles.openfreemap.org/styles/${document.body.classL
 const arrow = () => { const d = document.createElement('div'); d.innerHTML = '<svg class="arrow" viewBox="0 0 24 24"><path d="M12 2l8 19-8-4.500L4 21z"/></svg>'; return d; };
 let loading = false;
 async function mapOn() {
-  if (demo || gl || loading || !trip.last || !navigator.onLine) return;
+  if (demo || gl || loading || !navigator.onLine) return;
   loading = true;
   try {
     Lib = await import('./lib/maplibre-gl.js'); Lib.setWorkerUrl(new URL('lib/maplibre-gl-worker.js', location.href).href);
-    const m = new Lib.Map({ container: 'gl', style: styleNow = style(), center: [trip.last.lon, trip.last.lat], zoom: 16, pitch: 50, bearing: trip.dir, attributionControl: { compact: true } });
+    const m = new Lib.Map({ container: 'gl', style: styleNow = style(), ...(trip.last ? { center: [trip.last.lon, trip.last.lat], zoom: 16, pitch: 50, bearing: trip.dir } : { center: [19.2, 52.1], zoom: 5.3 }), attributionControl: { compact: true } });
     $('gl').style.visibility = 'hidden';
-    m.once('load', () => { gl = m; $('gl').style.visibility = ''; trailLayer(); mark = new Lib.Marker({ element: arrow(), rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([trip.last.lon, trip.last.lat]).addTo(m); moveMap(); });
+    m.once('load', () => { gl = m; $('gl').style.visibility = ''; trailLayer(); moveMap(); });
     m.on('style.load', () => { tint(m); trailLayer(); });
     m.on('dragstart', () => { follow = false; $('center').hidden = false; });
     m.on('error', () => { if (!gl && !m.isStyleLoaded()) { clearTimeout(m._z); m._z = setTimeout(() => { if (!gl) { m.remove(); loading = false; } }, 15000); } });
@@ -125,7 +125,9 @@ function trailLayer() {
 }
 function moveMap() {
   if (!gl) { mapOn(); return trail(); }
-  const l = trip.last, at = [l.lon, l.lat], h = $('map').clientHeight;
+  const l = trip.last; if (!l) return;
+  const at = [l.lon, l.lat], h = $('map').clientHeight;
+  if (!mark) { mark = new Lib.Marker({ element: arrow(), rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(at).addTo(gl); if (follow) gl.jumpTo({ center: at, zoom: 15 }); }
   mark.setLngLat(at).setRotation(trip.dir); gl.getSource('trail')?.setData(line());
   if (follow) gl.easeTo({ center: at, bearing: trip.dir, pitch: 50, zoom: trip.v > 25 ? 14.6 : trip.v > 14 ? 15.6 : 16.6, offset: [0, h * .22], duration: 1000, easing: x => x });
 }
@@ -147,7 +149,8 @@ function trail() {
   x.save(); x.translate(cx, cy); x.beginPath(); x.moveTo(0, -26); x.lineTo(20, 22); x.lineTo(0, 11); x.lineTo(-20, 22); x.closePath(); x.fillStyle = '#fff'; x.strokeStyle = hot; x.lineWidth = 5; x.lineJoin = 'round'; x.stroke(); x.fill(); x.restore();
 }
 const ro = new ResizeObserver(() => { gl?.resize(); trail(); }); ro.observe($('map'));
-function note() { const t = demo ? 'Ślad trasy' : gl ? '' : !navigator.onLine ? 'Bez internetu: sam ślad trasy' : trip.last ? 'Wczytuję mapę' : ''; $('note').hidden = !t; put('note', t); }
+function note() { const gone = !lastFix || Date.now() - lastFix > 8000, t = demo ? 'Ślad trasy' : [!gl && (navigator.onLine ? 'Wczytuję mapę' : 'Bez internetu: sam ślad trasy'), gone && (err || 'Szukam GPS')].filter(Boolean).join('. ');
+  if (!gl) mapOn(); $('note').hidden = !t; put('note', t); }
 
 // Dzień i noc
 function look() {
@@ -235,7 +238,7 @@ function fakeDrive() {
 }
 const tick = () => { put('clock', new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })); if (!demo) draw(); note(); };
 ratio(cfg.r); go('home'); form(); tune(); tick(); setInterval(tick, 1000);
-demo ? fakeDrive() : gps(); look(); setInterval(look, 30000); trip.last && moveMap();
+demo ? fakeDrive() : gps(); look(); setInterval(look, 30000); moveMap();
 let first = !trip.last; const once = setInterval(() => { if (trip.last) { if (first) look(); clearInterval(once); } }, 1000);
 if (Car) { poll(); setInterval(poll, 2000); }
 if (!native && !demo && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

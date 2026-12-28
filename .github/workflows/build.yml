@@ -33,5 +33,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/upload-pages-artifact@v5
         with: { path: www }
+      - run: sleep 15 # GitHub czasem nie widzi pliku od razu
       - id: d
         uses: actions/deploy-pages@v5
