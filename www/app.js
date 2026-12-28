@@ -42,7 +42,7 @@ function draw() {
   const live = lastFix && now() - lastFix < 8000, v = live ? Math.round(trip.v * 3.6) : 0;
   put('v', live ? String(v) : '–'); put('pillV', live ? String(v) : '–');
   $('arc').setAttribute('d', v ? arc(Math.min(v, TOP), 118) : '');
-  put('gps', live ? 'GPS działa' : err || 'Szukam GPS'); put('vu', live ? 'km/h' : err || 'Szukam GPS');
+  put('gps', live ? 'GPS działa' : err || 'Szukam GPS'); put('vu', live ? 'km/h' : err && err !== 'Szukam GPS' ? 'Brak GPS' : 'Szukam GPS');
   $('facts').innerHTML = [['Dystans', km(trip.m), 'km'], ['Jazda', hm(trip.mv), 'h'], ['Średnia', num(C.avg(trip)), ''], ['Maks.', num(trip.max), '']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c && ` <small>${c}</small>`}</dd></div>`).join('');
   put('tot', `Łącznie z aplikacją: ${km(total)} km${trip.est > 100 ? `. Bez sygnału GPS: ok. ${km(trip.est)} km` : ''}`);
   const o = cfg.limit > 0 && v > cfg.limit; $('speed').classList.toggle('over', o); if (o && !over) beep(); over = o;
