@@ -1,4 +1,4 @@
-const V = 'kokpit-6', F = ['./', 'app.js', 'core.js', 'capacitor.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl-worker.js', 'lib/maplibre-gl.css', 'manifest.webmanifest', 'icon.png', 'barlow-latin-500.woff2', 'barlow-latin-700.woff2', 'barlow-latin-ext-500.woff2', 'barlow-latin-ext-700.woff2'];
+const V = 'kokpit-7', F = ['./', 'app.js', 'core.js', 'nav.js', 'capacitor.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl-worker.js', 'lib/maplibre-gl.css', 'manifest.webmanifest', 'icon.png', 'barlow-latin-500.woff2', 'barlow-latin-700.woff2', 'barlow-latin-ext-500.woff2', 'barlow-latin-ext-700.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('kokpit-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

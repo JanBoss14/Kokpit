@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kokpit do auta</title>
-<meta name="claude:search" content="Ekran do samochodu na tablet, podobny do CarPlay: mapa z pozycją auta, prędkościomierz i muzyka obok siebie, z przesuwanym podziałem. Przyciski otwierają nawigację i inne aplikacje. Ciemny wygląd nocą, jasny w dzień, czerwony akcent. Inne nazwy: car dashboard, komputer pokładowy, launcher do auta.">
+<meta name="claude:search" content="Ekran do samochodu na tablet, podobny do CarPlay: mapa z pozycją auta, prędkościomierz i muzyka obok siebie, z przesuwanym podziałem. Prowadzi do celu wskazówkami skrętów i głosem. Ciemny wygląd nocą, jasny w dzień, czerwony akcent. Inne nazwy: car dashboard, komputer pokładowy, launcher do auta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c0e0f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -81,16 +81,23 @@ body:not([data-view=home]) #stage{display:block}body:not([data-view=home]) #stag
 #mapUi{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:2}
 #mapUi button{pointer-events:auto;box-shadow:0 2px 10px #0005;display:flex;gap:10px;align-items:center;font-size:20px}
 #center{background:var(--tile)}
-#pill{position:absolute;left:14px;top:14px;z-index:2;background:var(--tile);border-radius:18px;padding:8px 18px;font-size:19px;display:none}
+#top{position:absolute;left:14px;right:14px;top:14px;z-index:2;display:grid;gap:10px;pointer-events:none}
+#line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#turn{background:#0d5c3f;color:#fff;border-radius:18px;padding:12px 16px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 14px;align-items:center;max-width:620px}
+#turn svg{width:64px;height:64px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#turn text{fill:#fff;stroke:none;font-size:7px;font-weight:700;text-anchor:middle}
+#tD{font-weight:700;font-size:36px;line-height:1}#tT{font-size:20px;line-height:1.2;font-weight:700}#tA{grid-column:1/-1;font-size:16px}
+#trip{pointer-events:auto;background:var(--tile);border-radius:18px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 2px 10px #0005;width:100%;max-width:620px}
+#trip div{flex:1 1 150px;line-height:1.2}#trip b{font-size:26px}#trip button{min-height:56px;box-shadow:none;justify-content:center}@media(max-width:480px){#trip div{flex-basis:100%}#trip button{flex:1}.nav[data-view=home] :is(#trip,#tA){display:none}}
+#pill{background:var(--tile);border-radius:18px;padding:8px 18px;font-size:19px;display:none}
 #pill b{font-size:54px;line-height:1}[data-view=map] #pill{display:block}
-#note{position:absolute;right:14px;top:14px;z-index:2;background:var(--tile);border-radius:10px;padding:5px 12px;font-size:15px;max-width:calc(100% - 28px)}[data-view=map] #note{max-width:calc(100% - 190px)}
+#note{margin-left:auto;background:var(--tile);border-radius:10px;padding:5px 12px;font-size:15px}
 .arrow{width:46px;height:46px}.arrow path{fill:var(--hot);stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
 #map .maplibregl-ctrl-bottom-right{bottom:auto;top:0;right:0}
 </style>
 <section id="map" class="tile" aria-label="Mapa">
   <canvas id="trail"></canvas><div id="gl"></div>
-  <div id="pill" class="num"><b id="pillV">0</b> km/h</div><div id="note" hidden></div>
-  <div id="mapUi"><button id="where" class="hot"><svg class="i"><use href="#i-go"/></svg>Dokąd jedziemy?</button><button id="center" hidden>Wyśrodkuj</button></div>
+  <div id="top"><div id="turn" role="status" hidden><svg id="tI" viewBox="0 0 24 24"></svg><div><div id="tD" class="num"></div><div id="tT"></div></div><div id="tA" hidden></div></div><div id="line"><div id="pill" class="num"><b id="pillV">0</b> km/h</div><div id="note" hidden></div></div></div>
+  <div id="mapUi"><div id="trip" hidden><div class="num"><b id="rT"></b><br><span id="rS"></span></div><button id="rGo" class="hot">Jedź</button><button id="rVoice">Głos</button><button id="rX">Anuluj</button></div><button id="where" class="hot"><svg class="i"><use href="#i-go"/></svg>Dokąd jedziemy?</button><button id="center" hidden>Wyśrodkuj</button></div>
 </section>
 <div id="split" role="separator" tabindex="0" aria-label="Podział ekranu" aria-valuemin="30" aria-valuemax="75"></div>
 <style>
@@ -145,6 +152,7 @@ body:not([data-view=home]) #stage{display:block}body:not([data-view=home]) #stag
     <div class="opt"><h2>Wygląd</h2><div class="seg" data-set="look"><button data-v="auto">Automatyczny</button><button data-v="day">Dzień</button><button data-v="night">Noc</button></div></div>
     <div class="opt"><h2>Pasek przycisków</h2><div class="seg" data-set="rail"><button data-v="left">Z lewej</button><button data-v="right">Z prawej</button></div></div>
     <div class="opt"><h2>Ostrzeżenie o prędkości</h2><div class="step"><button id="lm" aria-label="Mniej">−</button><span id="lim" class="num"></span><button id="lp" aria-label="Więcej">+</button></div></div>
+    <div class="opt"><h2>Płatne drogi</h2><div class="seg" data-set="toll"><button data-v="yes">Zezwalaj</button><button data-v="no">Omijaj</button></div></div>
     <div class="opt"><h2>Moje miejsca</h2><div id="places" style="display:grid;gap:10px"></div></div>
   </div>
 </section>
@@ -165,9 +173,16 @@ dialog::backdrop{background:#000a}
 #chips{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
-<dialog id="dest"><h1>Dokąd jedziemy?</h1><div id="chips"></div><input id="q" placeholder="Adres lub nazwa miejsca" aria-label="Cel podróży" autocomplete="off" enterkeyhint="done"><p id="qe" class="mute" style="margin:10px 0 14px">Nawigację poprowadzi wybrana aplikacja.</p><div class="two"><a class="key hot" id="gm" target="_blank" rel="noopener">Mapy Google</a><a class="key hot" id="wz" target="_blank" rel="noopener">Waze</a></div><button id="qx" style="width:100%;margin-top:10px">Zamknij</button></dialog>
+<style>
+#dest{max-height:calc(100dvh - 24px);overflow-y:auto}
+#ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#hits{display:grid;gap:8px;margin-top:12px}
+#hits button{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:12px 16px}#hits span{font-weight:500;font-size:16px;color:var(--mute)}#hits span:last-child{grid-column:1/-1}
+</style>
+<dialog id="dest"><h1>Dokąd jedziemy?</h1><div id="chips"></div><form id="ask"><input id="q" type="search" placeholder="Adres lub nazwa miejsca" aria-label="Cel podróży" autocomplete="off" enterkeyhint="search"><button class="hot">Szukaj</button></form><p id="qe" class="mute" role="status" style="margin-top:10px"></p><div id="hits"></div><p class="mute" style="margin:16px 0 8px;font-size:16px">Trasa w Kokpicie nie uwzględnia korków. Z korkami:</p><div class="two"><a class="key" id="gm" target="_blank" rel="noopener">Mapy Google</a><a class="key" id="wz" target="_blank" rel="noopener">Waze</a></div><button id="qx" style="width:100%;margin-top:10px">Zamknij</button></dialog>
 <script src="capacitor.js"></script>
 <script src="core.js"></script>
+<script src="nav.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

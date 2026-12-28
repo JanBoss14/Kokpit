@@ -11,6 +11,7 @@ import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.view.KeyEvent;
 import com.getcapacitor.JSObject;
@@ -20,10 +21,40 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
+import java.util.Locale;
 
 /** Muzyka z dowolnej aplikacji i otwieranie innych aplikacji obok Kokpitu. */
 @CapacitorPlugin(name = "Car")
 public class CarPlugin extends Plugin {
+
+    private TextToSpeech voice;
+    private boolean ready;
+    private String waiting = "";
+
+    @Override
+    public void load() {
+        voice = new TextToSpeech(getContext(), status -> {
+            ready = status == TextToSpeech.SUCCESS;
+            if (ready) voice.setLanguage(new Locale("pl", "PL"));
+            if (ready && !waiting.isEmpty()) voice.speak(waiting, TextToSpeech.QUEUE_FLUSH, null, "kokpit");
+        });
+    }
+
+    /** Wskazówki głosowe. Pusty tekst ucisza. */
+    @PluginMethod
+    public void say(PluginCall call) {
+        String text = call.getString("text", "");
+        if (!ready) waiting = text;
+        else if (text.isEmpty()) voice.stop();
+        else voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kokpit");
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (voice != null) voice.shutdown();
+        super.handleOnDestroy();
+    }
 
     /** Aktywny odtwarzacz (najpierw grający) albo null. Bez zgody rzuca SecurityException. */
     private MediaController player() {

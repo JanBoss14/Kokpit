@@ -1,6 +1,10 @@
 # Kokpit
 
-Ekran do auta na tablet: mapa, prędkość i muzyka obok siebie, z przesuwanym podziałem. Dane trasy zostają na tablecie. Mapa ulic pobiera się z OpenFreeMap (dane OpenStreetMap), więc wymaga internetu, np. z hotspotu telefonu.
+Ekran do auta na tablet: mapa, prędkość i muzyka obok siebie, z przesuwanym podziałem. Statystyki trasy zostają na tablecie. Mapa ulic pobiera się z OpenFreeMap (dane OpenStreetMap), więc wymaga internetu, np. z hotspotu telefonu.
+
+## Nawigacja
+
+„Dokąd jedziemy?” → wpisz adres → Szukaj → wybierz cel → Jedź. Cel wyszukuje Nominatim (OpenStreetMap), a trasę liczy Valhalla (FOSSGIS). Wpisany adres trafia do pierwszej usługi, a pozycja startowa i cel do drugiej. Obie są bezpłatne i działają bez gwarancji, do prywatnego użytku. Trasa nie uwzględnia korków ani objazdów, których nie ma w OpenStreetMap.
 
 ## Uruchomienie przez GitHub
 
@@ -23,6 +27,7 @@ Potrzebny jest Mac z Xcode: `npm ci && npx cap sync ios && npx cap open ios`.
 ## Pliki
 
 - `www/core.js` – pomiar trasy, testy: `npm test`
+- `www/nav.js` – prowadzenie po trasie
 - `www/app.js`, `www/index.html` – ekran
 - `android/app/src/main/java/pl/kokpit/app/` – muzyka i otwieranie aplikacji na Androidzie
 - `android/app/debug.keystore` – klucz testowy, nie do publikacji w Google Play

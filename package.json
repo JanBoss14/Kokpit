@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Ekran do auta: mapa, prędkość i muzyka",
   "scripts": {
-    "test": "node --test test/core.test.js",
+    "test": "node --test test/core.test.js test/nav.test.js",
     "start": "npx --yes serve www",
     "sync": "cap sync"
   },
