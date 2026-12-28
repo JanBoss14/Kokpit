@@ -101,12 +101,23 @@ async function mapOn() {
     const m = new Lib.Map({ container: 'gl', style: styleNow = style(), center: [trip.last.lon, trip.last.lat], zoom: 16, pitch: 50, bearing: trip.dir, attributionControl: { compact: true } });
     $('gl').style.visibility = 'hidden';
     m.once('load', () => { gl = m; $('gl').style.visibility = ''; trailLayer(); mark = new Lib.Marker({ element: arrow(), rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([trip.last.lon, trip.last.lat]).addTo(m); moveMap(); });
-    m.on('style.load', trailLayer);
+    m.on('style.load', () => { tint(m); trailLayer(); });
     m.on('dragstart', () => { follow = false; $('center').hidden = false; });
     m.on('error', () => { if (!gl && !m.isStyleLoaded()) { clearTimeout(m._z); m._z = setTimeout(() => { if (!gl) { m.remove(); loading = false; } }, 15000); } });
   } catch { loading = false; }
 }
 const line = () => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: path.map(p => [p.lon, p.lat]) } });
+// Polskie nazwy, a w nocy drogi i podpisy na tyle jasne, żeby było je widać w aucie
+function tint(m) {
+  const night = styleNow.endsWith('/dark');
+  const road = { highway_path: '#33393c', highway_minor: '#4a5256', highway_major_casing: '#23282a', highway_major_inner: '#7b868b', highway_major_subtle: '#5d676b', highway_motorway_casing: '#23282a', highway_motorway_inner: '#a3afb4', highway_motorway_subtle: '#7b868b', water: '#16303d', waterway: '#16303d', building: '#1d2224' };
+  for (const l of m.getStyle().layers) {
+    if (l.type === 'symbol' && JSON.stringify(l.layout?.['text-field'] ?? '').includes('name_en')) m.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name'], ['get', 'name_en']]);
+    if (!night) continue;
+    if (road[l.id]) m.setPaintProperty(l.id, l.type === 'fill' ? 'fill-color' : 'line-color', road[l.id]);
+    if (l.type === 'symbol' && l.layout?.['text-field']) { m.setPaintProperty(l.id, 'text-color', '#dfe4e5'); m.setPaintProperty(l.id, 'text-halo-color', '#0c0e0f'); m.setPaintProperty(l.id, 'text-halo-width', 1.5); if (l.id.startsWith('highway_name')) m.setLayoutProperty(l.id, 'text-size', 14); }
+  }
+}
 function trailLayer() {
   if (!gl || gl.getSource('trail')) return;
   gl.addSource('trail', { type: 'geojson', data: line() });
