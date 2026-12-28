@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Kokpit do auta</title>
+<meta name="claude:search" content="Ekran do samochodu na tablet, podobny do CarPlay: mapa z pozycją auta, prędkościomierz i muzyka obok siebie, z przesuwanym podziałem. Przyciski otwierają nawigację i inne aplikacje. Ciemny wygląd nocą, jasny w dzień, czerwony akcent. Inne nazwy: car dashboard, komputer pokładowy, launcher do auta.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e0f">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+@font-face{font-family:Barlow;font-weight:500;src:url(barlow-latin-ext-500.woff2);unicode-range:U+100-2AF,U+1E00-1EFF}
+@font-face{font-family:Barlow;font-weight:500;src:url(barlow-latin-500.woff2);unicode-range:U+0-FF,U+2000-206F,U+2212}
+@font-face{font-family:Barlow;font-weight:700;src:url(barlow-latin-ext-700.woff2);unicode-range:U+100-2AF,U+1E00-1EFF}
+@font-face{font-family:Barlow;font-weight:700;src:url(barlow-latin-700.woff2);unicode-range:U+0-FF,U+2000-206F,U+2212}
+body{--bg:#0c0e0f;--tile:#1b1f21;--key:#2d3336;--ink:#f4f5f3;--mute:#a9b0b2;--land:#15191b;--grid:#262c2f;--hot:#ff4b2b;color-scheme:dark}
+body.day{--bg:#cfd4d1;--tile:#fff;--key:#e6e9e7;--ink:#121516;--mute:#525a5c;--land:#eef0ec;--grid:#d9ddd8;--hot:#d9320f;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.35 Barlow,"Arial Narrow",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.1}h2{font-size:22px}
+button,input,a.key{font:inherit;font-weight:700;color:inherit;background:var(--key);border:0;border-radius:14px;min-height:60px;padding:8px 18px;text-decoration:none;cursor:pointer}
+a.key{display:grid;place-items:center;text-align:center}input{font-weight:500;user-select:text;-webkit-user-select:text;width:100%;cursor:text}
+button.hot,a.hot{background:#d9320f;color:#fff}
+svg.i{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}.mute{color:var(--mute)}
+.tile{background:var(--tile);border-radius:22px;overflow:hidden;position:relative}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="home">
+<svg hidden>
+<symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="4" width="10" height="16" rx="2"/><rect x="16" y="4" width="5" height="7" rx="1.5"/><rect x="16" y="14" width="5" height="6" rx="1.5"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+<symbol id="i-speed" viewBox="0 0 24 24"><path d="M5 19a9.500 9.500 0 1 1 14 0"/><path d="M12 13l4-5"/><circle cx="12" cy="13" r="1"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+<symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.500"/><rect x="14" y="4" width="6" height="6" rx="1.500"/><rect x="4" y="14" width="6" height="6" rx="1.500"/><rect x="14" y="14" width="6" height="6" rx="1.500"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5L9 12l10 7zM5 5v14" fill="currentColor"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14" fill="currentColor"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M12 3l8 18-8-5-8 5z"/></symbol>
+<symbol id="i-tel" viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.500 1.800a12 12 0 0 0 5.700 5.700L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></symbol>
+</svg>
+<style>
+#demo{background:var(--ink);color:var(--bg);font-size:15px;padding:5px 16px}
+#car{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:92px minmax(0,1fr);gap:12px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#car.right{grid-template-columns:minmax(0,1fr) 92px}#car.right #rail{order:2}
+#rail{display:flex;flex-direction:column;align-items:center;gap:6px}
+#clock{font-weight:700;font-size:29px;line-height:1.2;text-align:center}
+#gps{font-size:14px;color:var(--mute);text-align:center;margin-bottom:auto}
+#rail button{width:76px;height:64px;padding:0;display:grid;place-items:center;background:none;color:var(--mute)}
+#rail button[aria-current=true]{background:var(--ink);color:var(--bg)}
+#stage{display:grid;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,var(--a)) 24px minmax(0,var(--b))}
+#split{cursor:col-resize;touch-action:none;display:grid;place-items:center;background:none;padding:0;min-height:0;border-radius:8px}
+#split::before{content:"";width:6px;height:72px;border-radius:3px;background:var(--mute)}
+#side{display:grid;gap:12px;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+[data-view=map] :is(#split,#side,#more),[data-view=speed] :is(#split,#map,#music,#more),[data-view=music] :is(#split,#map,#speed,#more),[data-view=home] #more,[data-view=apps] :is(#split,#side,#map),[data-view=set] :is(#split,#side,#map){display:none}
+body:not([data-view=home]) #stage{display:block}body:not([data-view=home]) #stage>*{height:100%}
+[data-view=speed] #side,[data-view=music] #side{grid-template-rows:minmax(0,1fr)}
+</style>
+<div id="demo" hidden>Demo ze zmyśloną jazdą i utworem. Mapa ulic wczyta się po uruchomieniu na tablecie.</div>
+<div id="car">
+<nav id="rail" aria-label="Widoki">
+  <div id="clock" class="num"></div><div id="gps" role="status"></div>
+  <button data-go="home" aria-label="Pulpit"><svg class="i"><use href="#i-home"/></svg></button>
+  <button data-go="map" aria-label="Mapa"><svg class="i"><use href="#i-map"/></svg></button>
+  <button data-go="speed" aria-label="Jazda"><svg class="i"><use href="#i-speed"/></svg></button>
+  <button data-go="music" aria-label="Muzyka"><svg class="i"><use href="#i-music"/></svg></button>
+  <button data-go="apps" aria-label="Aplikacje"><svg class="i"><use href="#i-apps"/></svg></button>
+  <button data-go="set" aria-label="Ustawienia"><svg class="i"><use href="#i-set"/></svg></button>
+</nav>
+<main id="stage">
+<style>
+#map{background:var(--land);min-height:0}
+#trail,#gl{position:absolute;inset:0;width:100%;height:100%}
+#mapUi{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:2}
+#mapUi button{pointer-events:auto;box-shadow:0 2px 10px #0005;display:flex;gap:10px;align-items:center;font-size:20px}
+#center{background:var(--tile)}
+#pill{position:absolute;left:14px;top:14px;z-index:2;background:var(--tile);border-radius:18px;padding:8px 18px;font-size:19px;display:none}
+#pill b{font-size:54px;line-height:1}[data-view=map] #pill{display:block}
+#note{position:absolute;right:14px;top:14px;z-index:2;background:var(--tile);border-radius:10px;padding:5px 12px;font-size:15px}
+.arrow{width:46px;height:46px}.arrow path{fill:var(--hot);stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
+#map .maplibregl-ctrl-bottom-right{bottom:auto;top:0;right:0}
+</style>
+<section id="map" class="tile" aria-label="Mapa">
+  <canvas id="trail"></canvas><div id="gl"></div>
+  <div id="pill" class="num"><b id="pillV">0</b> km/h</div><div id="note" hidden></div>
+  <div id="mapUi"><button id="where" class="hot"><svg class="i"><use href="#i-go"/></svg>Dokąd jedziemy?</button><button id="center" hidden>Wyśrodkuj</button></div>
+</section>
+<div id="split" role="separator" tabindex="0" aria-label="Podział ekranu" aria-valuemin="30" aria-valuemax="75"></div>
+<style>
+#speed{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:14px 18px 16px;min-height:0}
+#gauge{width:100%;height:100%;display:block}
+#gauge text{font-family:Barlow,"Arial Narrow",sans-serif;fill:var(--ink);text-anchor:middle}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px;margin:0}
+.facts dt{font-size:15px;color:var(--mute)}.facts dd{margin:0;font-weight:700;font-size:26px;line-height:1.1;white-space:nowrap}
+.facts small{font-size:14px;font-weight:500}
+#speed.over{background:#d9320f;--ink:#fff;--mute:#fff;--key:#a82408;--hot:#fff;color:#fff}
+#tripMore{display:none}[data-view=speed] #tripMore{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:16px}
+[data-view=speed] .facts dd{font-size:clamp(28px,5vw,52px)}
+#music{padding:16px 18px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px 16px;align-content:center;align-items:center}
+#art{width:84px;height:84px;border-radius:12px;background:var(--hot) center/cover;color:#fff;display:grid;place-items:center}
+#song{font-weight:700;font-size:23px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#by{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#keys{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}#keys button{display:grid;place-items:center;padding:0}
+#src{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+[data-view=home] #music.on #src{display:none}
+[data-view=music] #music{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;align-content:center;gap:20px;padding:24px}
+[data-view=music] #art{width:min(38vh,60vw);height:min(38vh,60vw);border-radius:22px}[data-view=music] #art svg{width:40%;height:40%}
+[data-view=music] #song{font-size:36px}[data-view=music] #keys,[data-view=music] #src{width:min(560px,100%)}[data-view=music] #keys button{min-height:84px}
+</style>
+<div id="side">
+  <section id="speed" class="tile" aria-label="Jazda">
+    <svg id="gauge" viewBox="0 0 300 226" role="img" aria-label="Prędkościomierz"><g id="ticks"></g><path id="arc0" fill="none" stroke="var(--key)" stroke-width="16"/><path id="arc" fill="none" stroke="var(--hot)" stroke-width="16"/><text id="v" x="150" y="172" font-size="112" font-weight="700" class="num">0</text><text x="150" y="204" font-size="22" id="vu">km/h</text></svg>
+    <div><dl class="facts num" id="facts"></dl><div id="tripMore"><p id="tot" class="mute num"></p><button id="reset">Wyzeruj trasę</button></div></div>
+  </section>
+  <section id="music" class="tile" aria-label="Muzyka">
+    <div id="art"><svg class="i"><use href="#i-music"/></svg></div>
+    <div style="max-width:100%"><div id="song"></div><div id="by"></div></div>
+    <div id="keys"><button data-k="prev" aria-label="Poprzedni"><svg class="i"><use href="#i-prev"/></svg></button><button data-k="toggle" aria-label="Odtwarzaj lub wstrzymaj"><svg class="i"><use id="pp" href="#i-play"/></svg></button><button data-k="next" aria-label="Następny"><svg class="i"><use href="#i-next"/></svg></button></div>
+    <div id="src"><button id="files">Pliki z tabletu</button><a class="key" data-app="spotify" target="_blank" rel="noopener">Otwórz Spotify</a><button id="link" hidden>Połącz z odtwarzaczem</button></div>
+    <input id="pick" type="file" accept="audio/*" multiple hidden>
+  </section>
+</div>
+<style>
+#more{overflow-y:auto;padding:clamp(18px,3vw,32px)}
+#apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:24px 16px;margin-top:22px}
+#apps a{color:inherit;text-decoration:none;display:grid;justify-items:center;gap:10px;font-weight:700;text-align:center}
+#apps span{width:96px;height:96px;border-radius:24px;display:grid;place-items:center;color:#fff}#apps svg{width:46px;height:46px}
+#form{display:grid;gap:26px;max-width:760px}
+.opt{display:grid;gap:10px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg button{padding:8px 6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.step{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:8px;align-items:center;text-align:center;font-size:24px;font-weight:700}
+.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+</style>
+<section id="more" class="tile">
+  <div id="vApps"><h1>Aplikacje</h1><div id="apps"></div></div>
+  <div id="form">
+    <h1>Ustawienia</h1>
+    <div class="opt"><h2>Wygląd</h2><div class="seg" data-set="look"><button data-v="auto">Automatyczny</button><button data-v="day">Dzień</button><button data-v="night">Noc</button></div></div>
+    <div class="opt"><h2>Pasek przycisków</h2><div class="seg" data-set="rail"><button data-v="left">Z lewej</button><button data-v="right">Z prawej</button></div></div>
+    <div class="opt"><h2>Ostrzeżenie o prędkości</h2><div class="step"><button id="lm" aria-label="Mniej">−</button><span id="lim" class="num"></span><button id="lp" aria-label="Więcej">+</button></div></div>
+    <div class="opt"><h2>Moje miejsca</h2><div id="places" style="display:grid;gap:10px"></div></div>
+  </div>
+</section>
+</main>
+</div>
+<style>
+@media(max-aspect-ratio:1/1){
+#car,#car.right{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding-left:12px}
+#car #rail,#car.right #rail{order:2;flex-direction:row;justify-content:space-between;gap:2px}#rail button{flex:1;width:auto;max-width:90px;height:56px}
+#clock{font-size:21px}#gps{display:none}
+#stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--a)) 24px minmax(0,var(--c))}
+#split{cursor:row-resize}#split::before{width:72px;height:6px}}
+@media(max-width:480px){.facts dd{font-size:21px}[data-view=home] #music{padding:12px 14px;gap:10px}[data-view=home] #music.on{grid-template-columns:minmax(0,1fr) 186px}[data-view=home] #art{display:none}[data-view=home] #music.on #keys{grid-column:auto}[data-view=home] #keys button{min-height:56px}[data-view=home] #song{font-size:19px}#speed{padding:10px 14px}#rail button{min-height:52px}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){#car{grid-template-columns:72px minmax(0,1fr);gap:8px;padding-block:8px}#rail{gap:0}#rail button{width:64px;height:auto;min-height:0;flex:1}#clock{font-size:22px}#gps{display:none}#side{gap:8px}
+[data-view=home] #music{padding:8px 12px;grid-template-columns:minmax(0,1fr) 190px;gap:8px}[data-view=home] #art{display:none}[data-view=home] #keys{grid-column:auto}[data-view=home] #keys button{min-height:52px}[data-view=home] #song{font-size:18px;-webkit-line-clamp:1}.facts dd{font-size:20px}.facts dt{font-size:13px}#speed{padding:8px 14px}}
+dialog{border:0;border-radius:24px;padding:24px;width:min(640px,calc(100vw - 24px));background:var(--tile);color:var(--ink)}
+dialog::backdrop{background:#000a}
+#chips{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+<dialog id="dest"><h1>Dokąd jedziemy?</h1><div id="chips"></div><input id="q" placeholder="Adres lub nazwa miejsca" aria-label="Cel podróży" autocomplete="off" enterkeyhint="done"><p id="qe" class="mute" style="margin:10px 0 14px">Nawigację poprowadzi wybrana aplikacja.</p><div class="two"><a class="key hot" id="gm" target="_blank" rel="noopener">Mapy Google</a><a class="key hot" id="wz" target="_blank" rel="noopener">Waze</a></div><button id="qx" style="width:100%;margin-top:10px">Zamknij</button></dialog>
+<script src="capacitor.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

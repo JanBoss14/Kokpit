@@ -1,0 +1,23 @@
+{
+  "name": "kokpit",
+  "version": "1.0.0",
+  "description": "Ekran do auta: mapa, prędkość i muzyka",
+  "scripts": {
+    "test": "node --test test/core.test.js",
+    "start": "npx --yes serve www",
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^2.0.1",
+    "@capacitor-community/keep-awake": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "maplibre-gl": "^6.23.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@fontsource/barlow-semi-condensed": "^6.0.1"
+  },
+  "private": true
+}

@@ -1,0 +1,1 @@
+{"name": "Kokpit", "short_name": "Kokpit", "lang": "pl", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#0c0e0f", "theme_color": "#0c0e0f", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
