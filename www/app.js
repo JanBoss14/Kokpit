@@ -92,19 +92,22 @@ window.addEventListener('pagehide', store);
 let gl = null, mark = null, follow = true, styleNow = '', Lib = null;
 const style = () => `https://tiles.openfreemap.org/styles/${document.body.classList.contains('day') ? 'liberty' : 'dark'}`;
 const arrow = () => { const d = document.createElement('div'); d.innerHTML = '<svg class="arrow" viewBox="0 0 24 24"><path d="M12 2l8 19-8-4.500L4 21z"/></svg>'; return d; };
-let loading = false;
+let loading = false, retry = 0, mapErr = '';
+const glOk = (() => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } })();
+if (!glOk) mapErr = 'Ta przeglądarka nie pokaże mapy ulic (brak WebGL2)';
 async function mapOn() {
-  if (demo || gl || loading || !navigator.onLine) return;
+  if (demo || gl || loading || !glOk || !navigator.onLine || Date.now() < retry) return;
   loading = true;
   try {
     Lib = await import('./lib/maplibre-gl.js'); Lib.setWorkerUrl(new URL('lib/maplibre-gl-worker.js', location.href).href);
     const m = new Lib.Map({ container: 'gl', style: styleNow = style(), ...(trip.last ? { center: [trip.last.lon, trip.last.lat], zoom: 16, pitch: 50, bearing: trip.dir } : { center: [19.2, 52.1], zoom: 5.3 }), attributionControl: { compact: true } });
     $('gl').style.visibility = 'hidden';
-    m.once('load', () => { gl = m; $('gl').style.visibility = ''; trailLayer(); moveMap(); });
+    const stop = setTimeout(() => { if (gl) return; m.remove(); loading = false; retry = Date.now() + 10000; mapErr = 'Mapa nie odpowiada, próbuję ponownie'; }, 25000);
+    m.once('style.load', () => { clearTimeout(stop); mapErr = ''; gl = m; $('gl').style.visibility = ''; trailLayer(); moveMap(); });
     m.on('style.load', () => { tint(m); trailLayer(); });
     m.on('dragstart', () => { follow = false; $('center').hidden = false; });
-    m.on('error', () => { if (!gl && !m.isStyleLoaded()) { clearTimeout(m._z); m._z = setTimeout(() => { if (!gl) { m.remove(); loading = false; } }, 15000); } });
-  } catch { loading = false; }
+    m.on('error', () => {});
+  } catch { loading = false; retry = Date.now() + 10000; mapErr = 'Nie udało się wczytać mapy, próbuję ponownie'; }
 }
 const line = () => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: path.map(p => [p.lon, p.lat]) } });
 // Polskie nazwy, a w nocy drogi i podpisy na tyle jasne, żeby było je widać w aucie
@@ -149,7 +152,7 @@ function trail() {
   x.save(); x.translate(cx, cy); x.beginPath(); x.moveTo(0, -26); x.lineTo(20, 22); x.lineTo(0, 11); x.lineTo(-20, 22); x.closePath(); x.fillStyle = '#fff'; x.strokeStyle = hot; x.lineWidth = 5; x.lineJoin = 'round'; x.stroke(); x.fill(); x.restore();
 }
 const ro = new ResizeObserver(() => { gl?.resize(); trail(); }); ro.observe($('map'));
-function note() { const gone = !lastFix || Date.now() - lastFix > 8000, t = demo ? 'Ślad trasy' : [!gl && (navigator.onLine ? 'Wczytuję mapę' : 'Bez internetu: sam ślad trasy'), gone && (err || 'Szukam GPS')].filter(Boolean).join('. ');
+function note() { const gone = !lastFix || Date.now() - lastFix > 8000, t = demo ? 'Ślad trasy' : [!gl && (mapErr && (navigator.onLine || !glOk) ? mapErr : navigator.onLine ? 'Wczytuję mapę' : 'Bez internetu: sam ślad trasy'), gone && (err || 'Szukam GPS')].filter(Boolean).join('. ');
   if (!gl) mapOn(); $('note').hidden = !t; put('note', t); }
 
 // Dzień i noc
